@@ -19,6 +19,13 @@ import math
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+if __name__ == "__main__":
+    try:
+        import time as _t
+        with open(os.path.join(HERE, "status_DNL.txt"), "w", encoding="ascii", errors="replace") as _f:
+            _f.write("step02 STARTED " + _t.strftime("%Y-%m-%d %H:%M:%S") + " (still running, or it stopped before finishing)\n")
+    except Exception:
+        pass
 import common_DNL as C
 
 R_ARC = 800.0

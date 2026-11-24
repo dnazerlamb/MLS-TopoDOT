@@ -1,4 +1,4 @@
-# Instructions for GitHub Copilot: run stage 2
+# Instructions for GitHub Copilot: run stage 2 (version 1.1)
 
 You are only running commands and recording results. Follow these steps exactly, in order, one at a time.
 
@@ -8,107 +8,155 @@ You are only running commands and recording results. Follow these steps exactly,
 2. Do not fix, change, improve or rewrite anything, even if a step fails or you think you see a mistake. Report it and stop.
 3. Do not install anything. Do not run `pip`. Do not run any command that is not written below.
 4. Do not open, copy or change anything on the `T:` drive yourself. The tools only read it.
-5. Run one command at a time, in one PowerShell terminal. Wait for it to finish before doing anything else.
-6. A step has finished when the terminal shows the line `STEP OK` or `STEP FAILED`, followed by `RESULTS_DNL.md updated`. Some steps take a long time (see each step). While it runs, do not type in that terminal and do not start another command. Check again every 2 minutes.
+5. Copy each command exactly, in full, into a PowerShell terminal. Do not shorten or retype paths.
+6. Never start a step's RUN command a second time while it is still running.
 7. If a command asks a question or waits for input, stop and tell the user.
 
-## How to record each step
+## How every step works
 
-After each command finishes:
+Each step has two commands.
 
-- **If the last line is `RESULTS_DNL.md updated`:** the tool has already written its full output into `RESULTS_DNL.md`. Do not paste anything.
-- **Otherwise** (for example Python did not start, or there is an error and no `STEP OK`/`STEP FAILED` line): open `C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\RESULTS_DNL.md`, go to the very end, and add:
+**A. RUN command.** It starts the tool. The tool prints nothing in the terminal; it writes its output to files itself. Wait until the command returns.
 
-  ````
-  ## Step N: written by Copilot
-  ```text
-  (paste the complete terminal output of that command here, exactly as shown, every line, errors included)
-  ```
-  ````
+- Some steps take a long time. If the RUN command has not returned after 2 minutes, open a **new** terminal and use the STATUS command there every 2 minutes. Stop waiting when the status says `STEP OK` or `STEP FAILED`.
 
-  Replace N with the step number.
-
-Then:
-
-- **If the output contains `STEP OK`:** go to the next step.
-- **If it contains `STEP FAILED`, or anything else went wrong:** stop all work. Do not try again. Tell the user exactly: "Step N failed. Please send RESULTS_DNL.md to Claude."
-
-If the output mentions `Bad file descriptor` or `Access to the path is denied`, Airlock is probably blocking Python again. Record it as above, stop, and tell the user: "Airlock may be blocking Python. Please send RESULTS_DNL.md to Claude."
-
----
-
-## Step 0: confirm the files are in place
-
-Run:
+**B. STATUS command.** It is the same for every step:
 
 ```powershell
-Get-ChildItem "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL" | Select-Object Name, Length | Format-Table -AutoSize | Out-String -Width 200
+Get-Content "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\status_DNL.txt"
 ```
 
-Expected: these 14 files are listed: `COPILOT_INSTRUCTIONS_DNL.md`, `MANIFEST_DNL.txt`, `RESULTS_DNL.md`, `common_DNL.py`, `methods_DNL.py`, `settings_DNL.json`, `step01_setup_check_DNL.py`, `step02_selftest_DNL.py`, `step03_find_files_DNL.py`, `step04_copy_tiles_DNL.py`, `step05_spine_DNL.py`, `step06_sections_DNL.py`, `step07_methods_DNL.py`, `step08_checker_DNL.py`.
+Read the one line it shows:
 
-Record: this step never writes to `RESULTS_DNL.md` by itself, so always add the section `## Step 0: written by Copilot` with the full output. If any of the 14 files is missing, stop and tell the user: "Step 0: files missing. Please send RESULTS_DNL.md to Claude."
+| The status line says | What to do |
+| --- | --- |
+| this step's number, then `STEP OK`, and `RESULTS_DNL.md updated` | Nothing to write. Go to the next step. |
+| this step's number, then `STEP FAILED`, and `RESULTS_DNL.md updated` | Nothing to write. **Stop.** Tell the user: "Step N failed. Please send RESULTS_DNL.md to Claude." |
+| this step's number, then `STARTED`, and the RUN command has returned | Go to **"If something else happened"** below. |
+| a different step number, or the file does not exist, or anything else | Go to **"If something else happened"** below. |
+
+### If something else happened
+
+Run these two commands, one at a time:
+
+```powershell
+Get-Content "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt" -Tail 60
+```
+
+```powershell
+Get-Content "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -Tail 60
+```
+
+Then open `C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\RESULTS_DNL.md`, go to the very end, and add:
+
+````
+## Step N: written by Copilot
+Status line: (paste the status line, or "status file missing")
+Error file:
+```text
+(paste exactly what the first command showed, or the exact error message if the command itself failed)
+```
+Output file:
+```text
+(paste exactly what the second command showed, or the exact error message if the command itself failed)
+```
+````
+
+Replace N with the step number. Then **stop** and tell the user: "Step N failed. Please send RESULTS_DNL.md to Claude."
+
+If anything shown mentions `Bad file descriptor` or `Access to the path is denied`, also tell the user: "Airlock may be blocking Python."
+
+---
 
 ## Step 1: setup check (under 1 minute)
 
 Checks Python, the libraries, the tool files and the folders. Reads only.
 
+RUN:
+
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step01_setup_check_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step01_setup_check_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Step 2: self-test on made-up data (about 1 to 3 minutes)
 
 Builds a small fake road with known answers inside `stage2_DNL\selftest_DNL` and runs the whole chain on it. Does not touch real data.
 
+RUN:
+
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step02_selftest_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step02_selftest_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
 
-Expected near the end: `SELF-TEST PASSED`.
+Then the STATUS command.
 
 ## Step 3: find tiles 501 to 510 and the image position file (about 2 to 10 minutes)
 
 Searches the dataset folder on `T:` (read only).
 
+RUN:
+
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step03_find_files_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step03_find_files_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Step 4: copy the ten tiles into the work folder (about 5 to 40 minutes)
 
-Copies tiles 501 to 510 into `Package_501_510_DNL\tiles_copy_DNL` and checks each copy is identical. Originals are only read.
-If this step is interrupted, run the same command again; finished tiles are skipped.
+Copies tiles 501 to 510 into `Package_501_510_DNL\tiles_copy_DNL` and checks each copy is identical. Originals are only read. If this step is interrupted, it is safe to run the same RUN command again once; finished tiles are skipped.
+
+RUN:
 
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step04_copy_tiles_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step04_copy_tiles_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Step 5: build the spine and chainage (under 1 minute)
 
+RUN:
+
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step05_spine_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step05_spine_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Step 6: cut cross-sections from the tiles (about 10 to 60 minutes)
 
-Prints a line for each tile as it goes. If this step is interrupted, run the same command again; finished tiles are skipped.
+If this step is interrupted, it is safe to run the same RUN command again once; finished tiles are skipped.
+
+RUN:
 
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step06_sections_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step06_sections_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Step 7: run the pick methods (about 2 to 15 minutes)
 
+RUN:
+
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step07_methods_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step07_methods_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Step 8: confidence checker and QA pack (about 1 to 5 minutes)
 
+RUN:
+
 ```powershell
-& "C:\Users\dnazerlamb\python\python.exe" "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step08_checker_DNL.py"
+Start-Process -FilePath "C:\Users\dnazerlamb\python\python.exe" -ArgumentList '"C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\step08_checker_DNL.py"' -Wait -NoNewWindow -RedirectStandardOutput "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_out_DNL.txt" -RedirectStandardError "C:\Users\Public\Projects\MLS Extraction DNL\stage2_DNL\console_err_DNL.txt"
 ```
+
+Then the STATUS command.
 
 ## Finish
 

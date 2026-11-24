@@ -24,9 +24,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-TOOL_VERSION = "stage2 v1.0 (2026-11-24)"
+TOOL_VERSION = "stage2 v1.1 (2026-11-24)"
 DEFAULT_SETTINGS = os.path.join(HERE, "settings_DNL.json")
 RESULTS_FILE = os.path.join(HERE, "RESULTS_DNL.md")
+STATUS_FILE = os.path.join(HERE, "status_DNL.txt")
+_BAD = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def clean_text(s):
+    """Remove NUL and other control characters, keep plain text."""
+    return _BAD.sub("", s)
+
+
+def write_status(text):
+    try:
+        with open(STATUS_FILE, "w", encoding="ascii", errors="replace") as f:
+            f.write(clean_text(text) + "\n")
+    except Exception:
+        pass
+
 
 
 class StepError(Exception):
@@ -84,6 +100,7 @@ class _Tee(io.TextIOBase):
         self.streams = streams
 
     def write(self, s):
+        s = clean_text(s)
         for st in self.streams:
             try:
                 st.write(s)
@@ -156,13 +173,32 @@ def run_step(step_id, title, func, extra_args=None):
     text = buf.getvalue()
 
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    log_dir = os.path.join(HERE, "logs_DNL")
-    os.makedirs(log_dir, exist_ok=True)
-    with open(os.path.join(log_dir, f"{step_id}_{stamp}_DNL.txt"), "w", encoding="utf-8") as f:
-        f.write(text)
+    text = clean_text(text)
+    where = []
+    try:
+        log_dir = os.path.join(HERE, "logs_DNL")
+        os.makedirs(log_dir, exist_ok=True)
+        with open(os.path.join(log_dir, f"{step_id}_{stamp}_DNL.txt"), "w", encoding="utf-8") as f:
+            f.write(text)
+    except Exception as e:
+        where.append(f"log file not written ({e.__class__.__name__})")
     if not args.no_results:
-        _append_results(step_id, title, " ".join(sys.argv), text)
-        print("RESULTS_DNL.md updated")
+        try:
+            _append_results(step_id, title, " ".join(sys.argv), text)
+            where.append("RESULTS_DNL.md updated")
+        except Exception as e:
+            alt = os.path.join(HERE, f"RESULTS_{step_id}_{stamp}_DNL.md")
+            try:
+                with open(alt, "w", encoding="utf-8") as f:
+                    f.write(f"## {step_id}: {title}\n\n```text\n{text}\n```\n")
+                where.append(f"RESULTS_DNL.md could not be written ({e.__class__.__name__}); output saved in {os.path.basename(alt)} instead")
+            except Exception as e2:
+                where.append(f"RESULTS could not be written ({e.__class__.__name__}, {e2.__class__.__name__})")
+    last_error = next((ln for ln in reversed(text.splitlines()) if ln.startswith("ERROR")), "")
+    write_status(f"{step_id} {'STEP OK' if ok else 'STEP FAILED'} {now_text()}. " + "; ".join(where)
+                 + (f". {last_error[:300]}" if last_error else ""))
+    for w in where:
+        print(w)
     sys.exit(0 if ok else 1)
 
 
