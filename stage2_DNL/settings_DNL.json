@@ -1,0 +1,127 @@
+{
+  "_readme": "All settings for stage 2 in one place. Change values here only. Paths use forward slashes. Every value marked 'starting value' was chosen to begin with and is to be tuned on measured results.",
+
+  "agreement_thresholds": {
+    "_note": "Set by the surveyor (not TfNSW values). Used to decide whether two picks agree.",
+    "eop_horizontal_m": 0.10,
+    "hinge_horizontal_m": 0.15,
+    "vertical_m": 0.05
+  },
+
+  "paths": {
+    "project_dir": "C:/Users/Public/Projects/MLS Extraction DNL",
+    "dataset_dir": "T:/Projects_LIDAR_ONLY/TLS/i005003 - PC0295 260818 SW NSW REZ CADD Modelling project (Package 1)",
+    "python_libs_dir": "C:/Users/Public/Projects/MLS Extraction DNL/pylibs_DNL",
+    "work_dir": "C:/Users/Public/Projects/MLS Extraction DNL/Package_501_510_DNL",
+    "image_positions_csv": "",
+    "_image_positions_csv_note": "Leave empty to let step 3 choose the position file automatically."
+  },
+
+  "package": {
+    "name": "Package_501_510",
+    "tiles": [501, 502, 503, 504, 505, 506, 507, 508, 509, 510],
+    "tile_number_min": 399,
+    "tile_number_max": 750
+  },
+
+  "spine": {
+    "_note": "Spine is built from one vehicle run in the image position file. Starting values.",
+    "run_gap_seconds": 10.0,
+    "run_gap_metres": 40.0,
+    "margin_beyond_tiles_m": 25.0,
+    "smoothing_sigma_m": 10.0,
+    "station_spacing_m": 2.0
+  },
+
+  "sections": {
+    "_note": "Cross-sections square to the spine. Starting values.",
+    "max_offset_m": 20.0,
+    "bin_size_m": 0.05,
+    "half_slab_m": 0.25,
+    "ground_classes": [2],
+    "ignore_classes": [7, 18],
+    "chunk_points": 2000000,
+    "min_points_per_bin": 3
+  },
+
+  "line_anchor": {
+    "_note": "Finds the outermost bright painted line on each side, used only as a search anchor until the MLS team's line marking strings arrive. Starting values.",
+    "search_min_m": 0.5,
+    "search_max_m": 9.0,
+    "background_half_width_m": 1.0,
+    "k_mad": 4.0,
+    "min_contrast": 1500.0,
+    "min_width_m": 0.08,
+    "max_width_m": 0.40,
+    "smooth_stations": 11,
+    "max_jump_from_smooth_m": 0.30
+  },
+
+  "eop": {
+    "_note": "Edge of pavement by step change across the section. Starting values.",
+    "method_rank": ["intensity", "colour", "roughness"],
+    "gap_after_line_m": 0.05,
+    "max_beyond_line_m": 3.0,
+    "fallback_min_m": 1.5,
+    "fallback_max_m": 11.0,
+    "step_window_m": 0.5,
+    "min_bins_each_side": 3,
+    "min_score": {"intensity": 4.0, "colour": 4.0, "roughness": 3.0},
+    "min_score_any": 3.0,
+    "min_fraction_of_strongest": 0.35,
+    "max_second_peak_ratio": 0.80,
+    "second_peak_exclusion_m": 0.30,
+    "ambiguity_zone_m": 0.80,
+    "density_radius_m": 0.25,
+    "min_points_near": 20,
+    "max_vegetation_fraction": 0.50,
+    "surface_fit_radius_m": 0.30
+  },
+
+  "hinge": {
+    "_note": "Hinge = intersection of two fitted lines (shoulder and batter). Starting values.",
+    "method_rank": ["twoline", "curvature"],
+    "min_beyond_eop_m": 0.20,
+    "max_beyond_eop_m": 5.0,
+    "fallback_from_line_min_m": 0.8,
+    "fallback_from_line_max_m": 7.0,
+    "fallback_min_m": 3.0,
+    "fallback_max_m": 15.0,
+    "fit_half_length_m": 1.5,
+    "min_bins_each_side": 8,
+    "min_grade_change": 0.03,
+    "shoulder_slope_min": -0.15,
+    "shoulder_slope_max": 0.10,
+    "batter_slope_min": -1.50,
+    "batter_slope_max": -0.03,
+    "max_ci_width_m": 0.30,
+    "ci_chi2": 3.84,
+    "max_rms_m": 0.04,
+    "rounding_grid_m": [0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5],
+    "max_rounding_m": 2.5,
+    "curvature_sigma_m": 0.30,
+    "min_curvature": 0.02,
+    "bend_fraction": 0.30,
+    "density_radius_m": 0.50,
+    "min_points_near": 20,
+    "max_vegetation_fraction": 0.50
+  },
+
+  "checks": {
+    "_note": "How the confidence colour is decided. Starting values.",
+    "continuity_window_m": 20.0,
+    "continuity_tol_eop_m": 0.20,
+    "continuity_tol_hinge_m": 0.30,
+    "min_neighbours": 3,
+    "shoulder_width_min_m": 0.20,
+    "shoulder_width_max_m": 5.0,
+    "red_if_failed": ["order", "plausible"],
+    "amber_if_failed": ["repeat", "cross_method", "continuity", "anchor"],
+    "red_if_amber_failures_at_least": 2
+  },
+
+  "qa": {
+    "max_section_pictures": 300,
+    "flag_text_height_m": 0.5
+  }
+}
